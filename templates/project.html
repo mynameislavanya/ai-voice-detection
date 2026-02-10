@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Authenticator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+
+        .upload-box {
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-box:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-name {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #666;
+            display: none;
+        }
+
+        .file-name.show {
+            display: block;
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            animation: slideIn 0.4s;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result.ai {
+            background: #fff0f0;
+            border-left: 4px solid #ff4757;
+        }
+
+        .result.human {
+            background: #f0fff4;
+            border-left: 4px solid #2ed573;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .result.ai .result-title {
+            color: #ff4757;
+        }
+
+        .result.human .result-title {
+            color: #2ed573;
+        }
+
+        .result-detail {
+            color: #666;
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+
+        .confidence-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 0.5s;
+        }
+
+        .result.ai .confidence-fill {
+            background: #ff4757;
+        }
+
+        .result.human .confidence-fill {
+            background: #2ed573;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Voice Authenticator</h1>
+        <p class="subtitle">AI-powered voice detection system</p>
+
+        <div class="upload-box" id="uploadBox">
+            <div class="upload-icon">🎵</div>
+            <div class="upload-text">Drop your .wav file here</div>
+            <div class="upload-hint">or click to browse</div>
+            <input type="file" id="audioInput" accept=".wav">
+        </div>
+
+        <div class="file-name" id="fileName"></div>
+
+        <button id="analyzeBtn" disabled>Analyze Voice</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing...</p>
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-title" id="resultTitle">AI Generated Voice</div>
+            <div class="result-detail"><strong>Language:</strong> <span id="language">Tamil</span></div>
+            <div class="result-detail"><strong>Confidence:</strong> <span id="confidence">95%</span></div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+            </div>
+            <div class="result-detail" id="explanation" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadBox = document.getElementById('uploadBox');
+        const audioInput = document.getElementById('audioInput');
+        const fileName = document.getElementById('fileName');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        uploadBox.onclick = () => audioInput.click();
+
+        audioInput.onchange = (e) => {
+            if (e.target.files[0]) {
+                fileName.textContent = '📄 ' + e.target.files[0].name;
+                fileName.classList.add('show');
+                analyzeBtn.disabled = false;
+            }
+        };
+
+        uploadBox.ondragover = (e) => {
+            e.preventDefault();
+            uploadBox.style.background = '#f8f9ff';
+        };
+
+        uploadBox.ondragleave = () => {
+            uploadBox.style.background = '';
+        };
+
+        uploadBox.ondrop = (e) => {
+            e.preventDefault();
+            uploadBox.style.background = '';
+            if (e.dataTransfer.files[0]?.name.endsWith('.mp3')) {
+                audioInput.files = e.dataTransfer.files;
+                fileName.textContent = '📄 ' + e.dataTransfer.files[0].name;
+                fileName.classList.add('show');
+                analyzeBtn.disabled = false;
+            } else {
+                alert('Please upload an MP3 file');
+            }
+        };
+
+        analyzeBtn.onclick = async () => {
+            if (!audioInput.files[0]) return;
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+            analyzeBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('audio_file', audioInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                loading.classList.remove('show');
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    analyzeBtn.disabled = false;
+                    return;
+                }
+				const languageNames = {
+					'HI': 'Hindi',
+					'TE': 'Telugu',
+					'TA': 'Tamil',
+					'ML': 'Malayalam',
+					'EN': 'English'
+				};
+
+// Example of updating the text on screen:
+                const isAI = data.classification === 'AI_GENERATED';
+                result.className = 'result show ' + (isAI ? 'ai' : 'human');
+                document.getElementById('resultTitle').textContent = isAI ? '🤖 AI Generated Voice' : '👤 Human Voice';
+                document.getElementById('language').textContent = languageNames[data.language] || 'Unknown';
+                document.getElementById('confidence').textContent = Math.round(data.confidenceScore) + '%';
+                document.getElementById('confidenceFill').style.width = (data.confidenceScore) + '%';
+                document.getElementById('explanation').textContent = data.explanation || '';
+                analyzeBtn.disabled = false;
+
+            } catch (error) {
+                loading.classList.remove('show');
+                alert('Error: ' + error.message);
+                analyzeBtn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
